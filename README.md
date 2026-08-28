@@ -36,12 +36,13 @@ Measured 2026-08-27 on **`wesche-spark-78f1`** (GB10, 124610 MiB). Tool: `llama-
 | Unique-prompt smoke | `"The capital of France is"`, n=64, FA on, **no q8 KV**: decode **17.58 t/s**, accept **31.41%** (72 tok) |
 | Ladder (repetitive `bench-prompt.txt`, n=128, `-c 2048`, FA + q8 KV) | **Q4_K_M n_max=7: 43.43 t/s, 94.4% accept**; MTP-3 control **28.23 t/s, 73.2%** (~1.54×) |
 | Best accept on that file | BF16 n_max=7 `--spec-draft-p-min 0.30`: **42.56 t/s, 100%** |
+| Ctx ladder (Q4_K_M, n_max=7, p_min=0.30, FA+q8, n=64) | **8k 39.6 / 32k 39.5 / 64k 39.7 / 96k 38.9 t/s**, accept 89.9% each |
 
 **Do not quote 94–100% as a model score.** That ladder used a repeated GB10 sentence. The unique-prompt smoke is 31%. Ranking vs MTP on the *same* file still holds.
 
 AR (`--spec-type none`) failed this harness (`failed to initialize speculative decoding`). FA-off SIGKILL 139.
 
-65k ctx DFlash2 serve is **not** re-measured here. MTP on this box at 64k was ~27 t/s (separate run, draft-mtp 3, FA+q8).
+**96k is the last measured OK ctx** (114,820 MiB of 124,610). 64k is the practical serve (same ~40 t/s). 114k/128k were **not** re-run for DFlash2; MTP paged at 114k and SIGKILL 137 at 131k.
 
 ---
 
@@ -104,11 +105,11 @@ Optional speed pick (local quant of the Hub BF16; **not on Hub**):
   --spec-type draft-dflash --spec-draft-n-max 7 --spec-draft-p-min 0.30 \
   --spec-draft-ngl 99 \
   -fa on -ctk q8_0 -ctv q8_0 --jinja \
-  -c 65536 --no-kv-unified -np 1 --fit off -ngl 99 \
+  -c 98304 --no-kv-unified -np 1 --fit off -ngl 99 \
   --alias GLM-5.3-Flash-Q2_K
 ```
 
-If you only have the Hub BF16, point `-md` at `GLM-5.3-Flash-DFlash2-BF16.gguf` (ladder: 41.4 t/s vs Q4 43.4 on the repetitive prompt).
+`-c 65536` is the same speed (~39.7 t/s) with more headroom. `-c 98304` is the last measured OK. If you only have the Hub BF16, point `-md` at `GLM-5.3-Flash-DFlash2-BF16.gguf` (ladder: 41.4 t/s vs Q4 43.4 on the repetitive prompt).
 
 **Required flags**
 
@@ -182,6 +183,17 @@ Same file, greedy, `-c 2048 -n 128`, FA + q8 KV unless noted.
 | **Q4_K_M n=7** | **43.43** | 94.4% | 7.56 |
 
 n_max 3→7 was monotonic. Draft q8 KV and `--no-spec-draft-backend-sampling` did not help.
+
+Ctx vs speed (Q4_K_M, n_max=7, p_min=0.30, FA+q8, n=64, same repetitive file):
+
+| ctx | t/s | accept |
+|---:|---:|---:|
+| 8,192 | 39.58 | 89.9% |
+| 32,768 | 39.53 | 89.9% |
+| 65,536 | 39.71 | 89.9% |
+| **98,304** | **38.86** | 89.9% |
+
+96k used 114,820 MiB. Last measured OK. 114k/128k not re-run for DFlash2.
 
 ---
 

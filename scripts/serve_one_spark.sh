@@ -10,7 +10,7 @@ if [ ! -f "$MD" ]; then
 fi
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8891}"
-CTX="${CTX:-65536}"
+CTX="${CTX:-98304}"
 
 if [ ! -x "$BIN" ]; then echo "missing $BIN"; exit 1; fi
 if [ ! -f "$M" ]; then echo "missing target $M"; exit 1; fi
